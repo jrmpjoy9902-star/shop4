@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小鎮魔法道具屋 - 奇珍異寶閣</title>
+    <style>
+        :root {
+            --bg-color: #1a1a24;
+            --card-bg: #252538;
+            --text-color: #e2e8f0;
+            --primary: #9333ea;
+            --common: #94a3b8;
+            --uncommon: #22c55e;
+            --rare: #3b82f6;
+            --very-rare: #a855f7;
+        }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #334155;
+            padding-bottom: 20px;
+        }
+        h1 { margin: 0; color: #f59e0b; }
+        .tabs {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            background: #334155;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        .tab-btn.active { background: var(--primary); }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        .shop-item {
+            background: var(--card-bg);
+            border-radius: 8px;
+            padding: 15px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border-left: 5px solid var(--common);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .shop-item:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.5);
+        }
+        .item-info h3 { margin: 0 0 10px 0; font-size: 1.1rem; }
+        .price { color: #f59e0b; font-weight: bold; font-size: 1.1rem; margin-top: 10px;}
+        
+        /* Rarity Border Colors */
+        .item-common { border-left-color: var(--common); }
+        .item-uncommon { border-left-color: var(--uncommon); }
+        .item-rare { border-left-color: var(--rare); }
+        .item-very-rare { border-left-color: var(--very-rare); }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .modal-content {
+            background: #2d2d3f;
+            padding: 25px;
+            border-radius: 12px;
+            max-width: 500px;
+            width: 100%;
+            position: relative;
+            border: 1px solid #475569;
+        }
+        .close-btn {
+            position: absolute;
+            top: 15px; right: 15px;
+            font-size: 24px; cursor: pointer; color: #94a3b8;
+        }
+        .modal-rarity {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .modal-desc { line-height: 1.6; color: #cbd5e1; margin-top: 15px;}
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>橡木鎮的「奇珍異寶閣」</h1>
+        <p>一個鄉間小鎮的魔法雜貨鋪，專為冒險者提供旅行必備良藥與奇特武備。</p>
+    </header>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="filterItems('all')">全部商品</button>
+        <button class="tab-btn" onclick="filterItems('common')">常見 (30)</button>
+        <button class="tab-btn" onclick="filterItems('uncommon')">非常見 (20)</button>
+        <button class="tab-btn" onclick="filterItems('rare')">稀有 (5)</button>
+        <button class="tab-btn" onclick="filterItems('very-rare')">非常稀有 (1)</button>
+    </div>
+
+    <div class="grid" id="shop-grid">
+        <!-- 物品將由 JavaScript 自動生成 -->
+    </div>
+</div>
+
+<!-- 彈出視窗 -->
+<div class="modal" id="item-modal" onclick="closeModal(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+        <span class="close-btn" onclick="document.getElementById('item-modal').style.display='none'">&times;</span>
+        <div id="modal-rarity" class="modal-rarity"></div>
+        <h2 id="modal-title" style="margin:0 0 5px 0;"></h2>
+        <div id="modal-type" style="font-size:0.9rem; color:#a1a1aa; font-style:italic;"></div>
+        <div id="modal-price" class="price"></div>
+        <div id="modal-desc" class="modal-desc"></div>
+    </div>
+</div>
+
+<script>
+const items = [
+    // === COMMON (30) ===
+    { id: 1, rarity: 'common', type: '藥水 (2024)', name: '治療藥水 (Potion of Healing)', price: '50 gp', desc: '飲用此藥水可恢復 2d4+2 的生命值。液體中帶有微甜的紅莓乾風味。' },
+    { id: 2, rarity: 'common', type: '奇物 (自創)', name: '不滅營火炭 (Everburning Charcoal)', price: '15 gp', desc: '一塊永遠溫熱的木炭。放置在乾柴中可在一分鐘內自動引燃營火，不需打火石。重複使用，旅行必備。' },
+    { id: 3, rarity: 'common', type: '奇物 (2024)', name: '維護磨刀石 (Whetstone of Sharpening)', price: '25 gp', desc: '在休息時使用它打磨一把帶有鋒利傷害類型的武器。接下來的第一次攻擊命中時，傷害額外+1。' },
+    { id: 4, rarity: 'common', type: '奇物 (2024)', name: '乾淨抹布 (Cloth of Cleaning)', price: '8 gp', desc: '不論沾上多少血跡、泥濘或怪獸黏液，輕輕一抖就會立刻變得乾淨如新，且能完美擦淨任何裝備。' },
+    { id: 5, rarity: 'common', type: '服飾 (2024)', name: '防垢斗篷 (Cloak of Unsmudging)', price: '30 gp', desc: '穿戴時，這件斗篷絕對不會沾染任何污漬或異味。小鎮貴族出巡時最喜歡用來防塵。' },
+    { id: 6, rarity: 'common', type: '奇物 (自創)', name: '指路羅盤針 (Wayfinder Needle)', price: '20 gp', desc: '一根漂浮在水上的鐵針。向它說出小鎮的名字，它就會指向該城鎮中心的方向，在迷霧林中非常好用。' },
+    { id: 7, rarity: 'common', type: '卷軸 (2024)', name: '魔法飛彈卷軸 (Spell Scroll of Magic Missile)', price: '60 gp', desc: '蘊含1環法術「魔法飛彈」的卷軸。不需要施法材料，打開並宣讀咒語即可發射三顆必中的魔法能量彈。' },
+    { id: 8, rarity: 'common', type: '奇物 (2024)', name: '防蟲香薰囊 (Spice Pouch of Repelling)', price: '12 gp', desc: '散發微弱的薄荷香。隨身攜帶時，任何普通昆蟲（如蚊子、跳蚤、普通蜘蛛）都無法接近你周圍 5 呎範圍。' },
+    { id: 9, rarity: 'common', type: '服飾 (2024)', name: '溫控靴 (Boots of Temperature Comfort)', price: '45 gp', desc: '讓穿戴者的雙腳永遠保持在最舒適的華氏 72 度，不論是走在雪地或是沙漠中，都不會凍傷或起水泡。' },
+    { id: 10, rarity: 'common', type: '奇物 (自創)', name: '不翻倒茶杯 (Spill-Proof Mug)', price: '15 gp', desc: '無論被如何劇烈晃動或倒置，杯中的液體都會被一層微弱的力場鎖在杯內。只有當持有者主動飲用時才能喝到。' },
+    { id: 11, rarity: 'common', type: '工具 (2024)', name: '發光骰子 (Dice of Illuminating)', price: '10 gp', desc: '這副骨製骰子在被擲出時會發出 5 呎半徑的微光。酒館裡有些賭徒喜歡用它來作弊，因為丟出大點數時光芒會稍微亮一點點。' },
+    { id: 12, rarity: 'common', type: '奇物 (2024)', name: '百味香料瓶 (Heward\'s Handy Spice Box)', price: '25 gp', desc: '可以無限倒出任何常見的烹飪調味料（鹽、胡椒、肉桂等）。能讓最難以下嚥的野外乾糧變成美味佳餚。' },
+    { id: 13, rarity: 'common', type: '奇物 (2024)', name: '乾渴探測棒 (Dowser\'s Wand)', price: '35 gp', desc: '一根丫字型的柳條枝。當距離地表 100 呎內有乾淨水源時，棒尖會微微向下顫動。' },
+    { id: 14, rarity: 'common', type: '卷軸 (2024)', name: '護盾術卷軸 (Spell Scroll of Shield)', price: '60 gp', desc: '蘊含1環法術「護盾術」的卷軸。在遭遇危機時可以作為反應撕開，使你的 AC 提升 5 點直到你的下個回合開始。' },
+    { id: 15, rarity: 'common', type: '奇物 (自創)', name: '速乾毛巾 (Towel of Instant Drying)', price: '10 gp', desc: '接觸到水分的瞬間能直接將全身及衣物上的水分完全蒸發。是冒險者雨天趕路或落水後的救星。' },
+    { id: 16, rarity: 'common', type: '奇物 (2024)', name: '蠟燭的微光 (Candle of the Deep)', price: '15 gp', desc: '即使在水下或是完全沒有氧氣的環境中，這條蠟燭依然能正常燃燒，發出 5 呎的明亮光芒與額外 5 呎微光。' },
+    { id: 17, rarity: 'common', type: '奇物 (2024)', name: '沉重羽毛 (Feather of Weight)', price: '20 gp', desc: '這根老鷹羽毛摸起來卻重達 10 磅。將其綁在繩子末端，可以作為非常完美的防風鉛錘，用來測量深度。' },
+    { id: 18, rarity: 'common', type: '奇物 (2024)', name: '防偽印章 (Seal of Authenticity)', price: '40 gp', desc: '蓋出的臘印帶有微弱的魔法圖騰，任何試圖用凡俗手段仿冒此印章的信件都會使臘印直接化為灰燼。' },
+    { id: 19, rarity: 'common', type: '武器 (2024)', name: '華麗輕弩 (Crossbow of Decoration)', price: '55 gp', desc: '一把裝飾極其精美的輕弩。射擊時不會發出普通弓弦的緊繃聲，而是會發出悅耳的清脆鳥鳴聲。' },
+    { id: 20, rarity: 'common', type: '奇物 (2024)', name: '夜視單鏡 (Monocle of Shadow Sight)', price: '75 gp', desc: '配戴此單鏡的眼睛能獲得 30 呎的黑暗視覺，但另一隻眼睛看出去的畫面會變得模糊。' },
+    { id: 21, rarity: 'common', type: '奇物 (自創)', name: '回音石 (Echoing Stone)', price: '20 gp', desc: '對著這顆小石頭說話，它能錄下最多 10 秒的聲音。按下側邊符文會完美播放該段聲音。常用於留言或聲東擊西。' },
+    { id: 22, rarity: 'common', type: '奇物 (2024)', name: '變色墨水 (Ink of Color Changing)', price: '15 gp', desc: '寫在紙上時是黑色，但只要詠唱特定的秘密字詞（由購買者設定），字跡就會變成紅色、藍色或綠色。' },
+    { id: 23, rarity: 'common', type: '防具 (2024)', name: '亮潔皮甲 (Gleaming Leather Armor)', price: '85 gp', desc: '一套永遠不會沾染灰塵與戰鬥血跡的皮甲，提供 11+敏捷調整值的防禦力，永遠讓你看起來像個剛出發的英雄。' },
+    { id: 24, rarity: 'common', type: '藥水 (2024)', name: '攀爬藥水 (Potion of Climbing)', price: '50 gp', desc: '喝下後，你獲得等同於你步行速度的攀爬速度，持續 1 小時。液體黏稠，味道像草根。' },
+    { id: 25, rarity: 'common', type: '工具 (2024)', name: '萬能鎖鑰 (Lockpicker\'s Helper)', price: '40 gp', desc: '當使用這套盜賊工具進行開鎖時，工具內部的細微魔法絲線會自動適應鎖孔。使開鎖工具不易因失誤而折斷。' },
+    { id: 26, rarity: 'common', type: '奇物 (2024)', name: '警報風鈴 (Chime of Alert)', price: '50 gp', desc: '掛在營地帳篷外。當體型大於老鼠的生物在未經許可下接近帳篷 20 呎內，風鈴會發出只有同盟能聽見的清脆響聲。' },
+    { id: 27, rarity: 'common', type: '奇物 (自創)', name: '美味乾糧袋 (Pouch of Preservation)', price: '30 gp', desc: '放入其中的任何凡俗食物都不會腐壞，且能保持剛出爐時的溫度與香氣。容量大約可放三份全餐。' },
+    { id: 28, rarity: 'common', type: '奇物 (2024)', name: '透光提燈 (Lantern of Revealing Glow)', price: '65 gp', desc: '這盞提燈消耗普通護門油，但它能照出一般肉眼難以看清的隱蔽腳印（如三天內的野獸足跡）。' },
+    { id: 29, rarity: 'common', type: '卷軸 (2024)', name: '鑑定術卷軸 (Spell Scroll of Identify)', price: '70 gp', desc: '包含 1 環法術「鑑定術」。當你在一件魔法道具上觸摸並宣讀此卷軸，便能得知該道具的所有功能與詛咒。' },
+    { id: 30, rarity: 'common', type: '奇物 (2024)', name: '牢固繩索 (Rope of Knotting)', price: '45 gp', desc: '一條 50 呎長的麻繩。只要對它下達口令，它會自動打出最完美的攀爬結或捆綁結，解開也只需一個口令。' },
+
+    // === UNCOMMON (20) ===
+    { id: 31, rarity: 'uncommon', type: '武器 (2024)', name: '警告武器 +1 (Weapon of Warning, Shortsword)', price: '350 gp', desc: '一把+1短劍。當它在你的配帶範圍內時，你和 30 呎內的同伴在先攻判定上獲得優勢，且只要不是魔法催眠，你們不會在睡眠中被奇襲。' },
+    { id: 32, rarity: 'uncommon', type: '藥水 (2024)', name: '高級治療藥水 (Potion of Greater Healing)', price: '150 gp', desc: '飲用後恢復 4d4+4 的生命值。味道辛辣，带有淡淡的金銀花香，是冒險者跨入危險區域的生命保障。' },
+    { id: 33, rarity: 'uncommon', type: '防具 (2024)', name: '護盾 +1 (Shield +1)', price: '400 gp', desc: '一把精鋼打造的圓盾，表面刻有防禦符文。裝備時使你的 AC 額外獲得 +1 魔法加值（總共 +3 AC）。' },
+    { id: 34, rarity: 'uncommon', type: '奇物 (2024)', name: '儲物袋 (Bag of Holding)', price: '500 gp', desc: '外表是一個普通小布袋，內部卻連接一個直徑2呎、深4呎的亞空間，最多可容納重達 500 磅、體積 64 立方呎的物品。袋子本身永遠只有 15 磅重。' },
+    { id: 35, rarity: 'uncommon', type: '服飾 (2024)', name: '精靈斗篷 (Cloak of Elvenkind)', price: '350 gp', desc: '（需要同調）穿戴斗篷並拉上兜帽時，斗篷的顏色會隨環境改變。你在進行隱匿（Stealth）檢定時獲得優勢。' },
+    { id: 36, rarity: 'uncommon', type: '服飾 (2024)', name: '敏捷步靴 (Boots of Elvenkind)', price: '300 gp', desc: '穿戴這雙柔軟的皮靴時，你的腳步不會發出任何聲音，不論你走在何種地形上。你在進行無聲移動的隱匿檢定時獲得優勢。' },
+    { id: 37, rarity: 'uncommon', type: '戒指 (2024)', name: '跳躍戒指 (Ring of Jumping)', price: '250 gp', desc: '（需要同調）以一個附贈動作，你可以激活戒指施展「跳躍術」，使你該回合的跳躍距離變為原本的三倍。' },
+    { id: 38, rarity: 'uncommon', type: '奇物 (自創)', name: '酒鬼的微醺骰盅 (Gambler\'s Loaded Cup)', price: '180 gp', desc: '每天三次，在搖動裡面的骰子前，如果你喝下一整口烈酒，你可以在心中指定一個點數。接下來擲出的骰子有極高的機率（檢定獲得 +5 加值）出現該點數。' },
+    { id: 39, rarity: 'uncommon', type: '奇物 (2024)', name: '無盡水瓶 (Decanter of Endless Water)', price: '420 gp', desc: '拔開瓶塞並說出指令字，可以選擇流出「淡水」（每輪2加侖）、「噴流」（每輪5加侖）或「強力水炮」（擊退 20 呎內的生物）。' },
+    { id: 40, rarity: 'uncommon', type: '藥水 (2024)', name: '讀心藥水 (Potion of Mind Reading)', price: '200 gp', desc: '喝下這瓶帶有銀色絲線閃爍的液體，你獲得施展「偵測思想（Detect Thoughts）」法術的能力，持續 1 小時。' },
+    { id: 41, rarity: 'uncommon', type: '法杖 (2024)', name: '加法杖 +1 (Spellcasting Focus / Wand of the War Mage +1)', price: '380 gp', desc: '（需要同調）由法師或術士裝備。你的法術攻擊檢定獲得 +1 加值，且當你進行法術遠程攻擊時，可以忽略敵人的半掩蔽（Half Cover）。' },
+    { id: 42, rarity: 'uncommon', type: '奇物 (2024)', name: '夜視護目鏡 (Goggles of Night)', price: '300 gp', desc: '配戴時獲得 60 呎黑暗視覺。如果你本來就擁有黑暗視覺，則其範圍延伸 30 呎。鏡片是由暗視獸的眼膜製成。' },
+    { id: 43, rarity: 'uncommon', type: '奇物 (自創)', name: '回春煙斗 (Pipe of Gracious Rest)', price: '220 gp', desc: '在進行短休（Short Rest）時，若使用此煙斗燃燒草藥抽煙，你和周圍 15 呎內一起休息的同伴，在投擲生命骰（Hit Dice）恢復生命值時，每顆骰子額外+2恢復量。' },
+    { id: 44, rarity: 'uncommon', type: '奇物 (2024)', name: '夜梟羽毛筆 (Eversharp Quill of Recording)', price: '150 gp', desc: '不需要墨水。只要將它放在紙上並對它說話，它就會自動將你說的語言一字不漏地謄寫下來，還會自動修正語法錯誤。' },
+    { id: 45, rarity: 'uncommon', type: '奇物 (2024)', name: '元素耐受戒指 (Ring of Warmth)', price: '450 gp', desc: '（需要同調）使你獲得對「寒冷（Cold）」傷害的抗性（傷害減半）。並且能讓你即使在攝氏零下50度的低溫中穿著短袖也完好無損。' },
+    { id: 46, rarity: 'uncommon', type: '藥水 (2024)', name: '水下呼吸藥水 (Potion of Water Breathing)', price: '180 gp', desc: '喝下這瓶綠色、帶有魚腥味的藥水後，你獲得在水下呼吸的能力，持續 1 小時。' },
+    { id: 47, rarity: 'uncommon', type: '奇物 (自創)', name: '貪婪者的黃金羅盤 (Miser\'s Compass)', price: '280 gp', desc: '指針永遠指向方圓 300 呎內「單一價值最高」的金屬或寶石堆。小鎮盜賊行會曾瘋狂尋找這個東西。' },
+    { id: 48, rarity: 'uncommon', type: '武器 (2024)', name: '大投擲長槍 (Javelin of Lightning)', price: '480 gp', desc: '當你投擲這把長槍並說出指令字，它會化為一道寬5呎、長120呎的閃電。沿途所有生物需進行 DC 13 敏捷存當，否則受 4d6 閃電傷害。每道黎明重置一次。' },
+    { id: 49, rarity: 'uncommon', type: '奇物 (2024)', name: '風行手風琴 (Instrument of the Bards: Doss Lute)', price: '500 gp', desc: '（需要吟遊詩人同調）每天可施展一次：動物交談、防護能量、不軌之行。是一件流浪樂手夢寐以求的傳家之寶。' },
+    { id: 50, rarity: 'uncommon', type: '防具 (2024)', name: '秘銀鏈甲衫 (Mithral Shirt)', price: '450 gp', desc: '由極其輕盈的秘銀打造。這件鏈甲衫可以穿在普通衣服裡面，且它不會讓你進行隱匿（Stealth）檢定時遭遇劣勢，也沒有力量點數限制。' },
+
+    // === RARE (5) ===
+    { id: 51, rarity: 'rare', type: '武器 (2024)', name: '炎舌長劍 (Flame Tongue Longsword)', price: '2,800 gp', desc: '（需要同調）以一個附贈動作，你可以讓這把長劍燃起熊熊烈火。在燃燒時，它會發出明亮的光芒，且每次攻擊命中會額外造成 2d6 的火焰傷害。' },
+    { id: 52, rarity: 'rare', type: '奇物 (2024)', name: '翱翔斗篷 (Cloak of the Bat)', price: '3,200 gp', desc: '（需要同調）在黑暗或微光環境下，你在飛行速度上獲得 40 呎。你還能以一個動作化身為一隻真正的蝙蝠。在黑暗中進行阿卡那或感知檢定獲得加值。' },
+    { id: 53, rarity: 'rare', type: '防具 (2024)', name: '抗力盾牌 (Shield of Missile Attraction)', price: '1,900 gp', desc: '（需要同調）帶有一種微弱的磁性詛咒。裝備它使你獲得對「遠程武器攻擊」的傷害抗性。然而，當 10 呎內有遠程武器攻擊你的同伴時，該攻擊的目標會自動轉向你。' },
+    { id: 54, rarity: 'rare', type: '奇物 (自創)', name: '時光沙漏倒流儀 (Hourglass of Minor Rewind)', price: '4,500 gp', desc: '每天限制使用一次。當你在戰鬥中遭遇災難性的打擊時，可以用反應翻轉此沙漏。這會使時間倒流到當前回合的起點，讓你重新選擇移動或攻擊。' },
+    { id: 55, rarity: 'rare', type: '戒指 (2024)', name: '法術儲存戒指 (Ring of Spell Storing)', price: '3,800 gp', desc: '（需要同調）此戒指最多可儲存總計 5 環的法術。任何施法者都可以在碰觸戒指時將法術施展進去。配戴者（即使不會施法）隨時可以使用自己的動作將儲存的法術釋放出來。' },
+
+    // === VERY RARE (1) ===
+    { id: 56, rarity: 'very-rare', type: '武器 (2024)', name: '星辰九合劍 +3 (Sun Blade)', price: '12,500 gp', desc: '（需要同調）這把武器只有一個劍柄。以一個附贈動作，劍柄會延伸出一道由純粹陽光組成的純能量刃。它視為具有「靈巧（Finesse）」屬性的長劍，攻擊與傷害獲得 +3 加值。對不死生物（Undead）命中時額外造成 1d8 肢體光輝傷害。它能散發出如同真正太陽一般的強烈日光，任何懼怕陽光的生物（如吸血鬼）在此光芒下將會受到極大限制。這是橡木鎮店主的鎮店之寶，放在最深處的秘銀保險箱中。' }
+];
+
+const rarityNames = {
+    'common': '常見 (Common)',
+    'uncommon': '非常見 (Uncommon)',
+    'rare': '稀有 (Rare)',
+    'very-rare': '非常稀有 (Very Rare)'
+};
+
+function renderItems() {
+    const grid = document.getElementById('shop-grid');
+    grid.innerHTML = '';
+    items.forEach(item => {
+        const div = document.createElement('div');
+        div.className = `shop-item item-${item.rarity}`;
+        div.setAttribute('data-rarity', item.rarity);
+        div.onclick = () => openModal(item);
+        
+        div.innerHTML = `
+            <div class="item-info">
+                <span style="font-size:0.75rem; text-transform:uppercase; letter-spacing:1px; color:#a1a1aa;">${item.type}</span>
+                <h3>${item.name}</h3>
+            </div>
+            <div class="price">${item.price}</div>
+        `;
+        grid.appendChild(div);
+    });
+}
+
+function filterItems(rarity) {
+    const shopItems = document.querySelectorAll('.shop-item');
+    const buttons = document.querySelectorAll('.tab-btn');
+    
+    // 更新 Active Tab
+    buttons.forEach(btn => btn.classList.remove('active'));
+    event.target.classList.add('active');
+
+    // 過濾物品
+    shopItems.forEach(item => {
+        if (rarity === 'all' || item.getAttribute('data-rarity') === rarity) {
+            item.classList.remove('hidden');
+        } else {
+            item.classList.add('hidden');
+        }
+    });
+}
+
+function openModal(item) {
+    const modal = document.getElementById('item-modal');
+    const badge = document.getElementById('modal-rarity');
+    
+    badge.innerText = rarityNames[item.rarity];
+    badge.style.backgroundColor = `var(--${item.rarity})`;
+    if(item.rarity === 'common') badge.style.color = '#000'; else badge.style.color = '#fff';
+
+    document.getElementById('modal-title').innerText = item.name;
+    document.getElementById('modal-type').innerText = item.type;
+    document.getElementById('modal-price').innerText = `售價: ${item.price}`;
+    document.getElementById('modal-desc').innerText = item.desc;
+    
+    modal.style.display = 'flex';
+}
+
+function closeModal(e) {
+    document.getElementById('item-modal').style.display = 'none';
+}
+
+// 初始渲染
+renderItems();
+</script>
+
+</body>
+</html>
